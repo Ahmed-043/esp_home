@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../main.dart';
 
 const String databaseUrl =
     'https://esp32-smart-home-5643e-default-rtdb.firebaseio.com/';
@@ -15,8 +17,13 @@ class HomeController extends ChangeNotifier {
   bool editMode = false;
   bool loading = true;
   bool _initialized = false;
+  bool _isDarkMode = true;
 
   bool get isInitialized => _initialized;
+  bool get isDarkMode => _isDarkMode;
+
+  final Completer<void> _dataCompleter = Completer<void>();
+  Future<void> get dataLoaded => _dataCompleter.future;
 
   late SharedPreferences _prefs;
 
@@ -25,8 +32,8 @@ class HomeController extends ChangeNotifier {
 
   // Mobile/Web specific (SDK)
   StreamSubscription<DatabaseEvent>? _subscription;
-  //final DatabaseReference _dbRef = FirebaseDatabase.instance.ref();
   DatabaseReference get _dbRef => FirebaseDatabase.instance.ref();
+  
   // holds which relays are controlled by sensors (e.g. {"relay2","relay4"})
   Set<String> sensorsSet = {};
 
@@ -43,9 +50,20 @@ class HomeController extends ChangeNotifier {
     _initialized = true;
     _prefs = await SharedPreferences.getInstance();
 
+    _isDarkMode = _prefs.getBool('is_dark_mode') ?? true;
+    MyApp.themeNotifier.value = _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+
+    // Safety fallback: complete splash screen wait after 2.5s if network is slow/offline
+    Timer(const Duration(milliseconds: 2500), () {
+      if (!_dataCompleter.isCompleted) {
+        _dataCompleter.complete();
+      }
+    });
+
     if (_isDesktop) {
       // Desktop: Polling via REST API
       await fetchDevicesFromDatabase();
+      if (!_dataCompleter.isCompleted) _dataCompleter.complete();
       _refreshTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
         fetchDevicesFromDatabase(isSilent: true);
       });
@@ -55,6 +73,13 @@ class HomeController extends ChangeNotifier {
     }
   }
 
+  void toggleTheme() {
+    _isDarkMode = !_isDarkMode;
+    MyApp.themeNotifier.value = _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+    _prefs.setBool('is_dark_mode', _isDarkMode);
+    notifyListeners();
+  }
+
   void _startListeningSDK() {
     _subscription = _dbRef.onValue.listen((event) {
       final data = event.snapshot.value;
@@ -62,10 +87,16 @@ class HomeController extends ChangeNotifier {
         _processDatabaseData(data);
       }
       loading = false;
+      if (!_dataCompleter.isCompleted) {
+        _dataCompleter.complete();
+      }
       notifyListeners();
     }, onError: (error) {
       debugPrint("Firebase SDK Error: $error");
       loading = false;
+      if (!_dataCompleter.isCompleted) {
+        _dataCompleter.complete();
+      }
       notifyListeners();
     });
   }

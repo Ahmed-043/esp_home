@@ -5,11 +5,6 @@ import 'home_controller.dart';
 import 'widgets/device_card.dart';
 import 'widgets/home_buttons.dart';
 
-const _primary = Color(0xFF00E5FF);
-const _secondary = Color(0xFF1DE9B6);
-const _bgStart = Color(0xFF0F172A);
-const _bgEnd = Color(0xFF111827);
-
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.controller, this.initController = true});
 
@@ -22,6 +17,10 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final HomeController _controller;
+  int _selectedCategoryIndex = 0;
+  int _navIndex = 0;
+
+  final List<String> _categories = ['All Devices', 'Lights', 'Sensors'];
 
   @override
   void initState() {
@@ -38,182 +37,296 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
   Future<void> _showTimeoutPicker() async {
-    Duration selected = Duration(seconds: _controller.timeoutSec);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
+
+    final presets = [
+      {'label': '10s', 'seconds': 10},
+      {'label': '30s', 'seconds': 30},
+      {'label': '1m', 'seconds': 60},
+      {'label': '2m', 'seconds': 120},
+      {'label': '5m', 'seconds': 300},
+      {'label': '10m', 'seconds': 600},
+      {'label': '30m', 'seconds': 1800},
+      {'label': '1h', 'seconds': 3600},
+    ];
+
+    Duration selectedDuration = Duration(seconds: _controller.timeoutSec);
 
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      isScrollControlled: false,
-      builder: (_) {
-        return SafeArea(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_bgStart, _bgEnd],
-              ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
-              border: Border.all(color: Colors.white.withOpacity(0.08)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x3300E5FF),
-                  blurRadius: 24,
-                  spreadRadius: 2,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final currentSecs = selectedDuration.inSeconds;
+
+            return SafeArea(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF131B2E) : Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 24,
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: SizedBox(
-              height: 340,
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Set Timeout (H : M : S)',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: CupertinoTheme(
-                      data: const CupertinoThemeData(brightness: Brightness.dark),
-                      child: CupertinoTimerPicker(
-                        mode: CupertinoTimerPickerMode.hms,
-                        initialTimerDuration:
-                            Duration(seconds: _controller.timeoutSec),
-                        onTimerDurationChanged: (d) {
-                          selected = d;
-                        },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.white.withOpacity(0.2),
-                              ),
-                            ),
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancel'),
+                        Text(
+                          'Set Off Timeout',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [_primary, _secondary],
-                              ),
-                              borderRadius: BorderRadius.circular(30),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x3300E5FF),
-                                  blurRadius: 14,
-                                  spreadRadius: 1,
-                                ),
-                              ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: primary.withValues(alpha: 0.3),
                             ),
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                foregroundColor: Colors.black,
-                                shape: const StadiumBorder(),
-                              ),
-                              onPressed: () async {
-                                final secs = selected.inSeconds;
-                                await _controller.setTimeoutSeconds(secs);
-                                if (context.mounted) Navigator.pop(context);
-                              },
-                              child: const Text('Save'),
+                          ),
+                          child: Text(
+                            _controller.formatTimeoutLabel(currentSecs),
+                            style: TextStyle(
+                              color: primary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: presets.map((preset) {
+                          final label = preset['label'] as String;
+                          final secs = preset['seconds'] as int;
+                          final isSelected = currentSecs == secs;
+
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: isSelected,
+                              selectedColor: primary,
+                              backgroundColor: isDark
+                                  ? const Color(0xFF161D2F)
+                                  : const Color(0xFFF1F5F9),
+                              labelStyle: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : (isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF0F172A)),
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                fontSize: 13,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? primary
+                                      : (isDark
+                                          ? const Color(0xFF24304A)
+                                          : const Color(0xFFCBD5E1)),
+                                ),
+                              ),
+                              showCheckmark: false,
+                              onSelected: (_) {
+                                setModalState(() {
+                                  selectedDuration = Duration(seconds: secs);
+                                });
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 180,
+                      child: CupertinoTheme(
+                        data: CupertinoThemeData(
+                          brightness:
+                              isDark ? Brightness.dark : Brightness.light,
+                        ),
+                        child: CupertinoTimerPicker(
+                          key: ValueKey(selectedDuration.inSeconds),
+                          mode: CupertinoTimerPickerMode.hms,
+                          initialTimerDuration: selectedDuration,
+                          onTimerDurationChanged: (d) {
+                            setModalState(() {
+                              selectedDuration = d;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                              side: BorderSide(
+                                color: isDark
+                                    ? const Color(0xFF24304A)
+                                    : const Color(0xFFCBD5E1),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            onPressed: () async {
+                              final secs = selectedDuration.inSeconds;
+                              await _controller.setTimeoutSeconds(secs);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            },
+                            child: const Text(
+                              'Save',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
   }
 
   Future<void> _editDeviceName(String key) async {
-    final controller =
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textController =
         TextEditingController(text: _controller.deviceNames[key]);
+
     await showDialog(
       context: context,
       builder: (_) {
         return AlertDialog(
-          backgroundColor: _bgStart,
+          backgroundColor: isDark ? const Color(0xFF131B2E) : Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: Colors.white.withOpacity(0.08)),
+            borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
-            'Edit Device Name',
-            style: TextStyle(color: Colors.white),
+          title: Text(
+            'Rename Device',
+            style: TextStyle(
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           content: TextField(
-            controller: controller,
+            controller: textController,
             autofocus: true,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: _bgEnd,
+              fillColor: isDark
+                  ? const Color(0xFF090D16)
+                  : const Color(0xFFF1F5F9),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: _primary),
+              hintText: 'Device Name',
+              hintStyle: TextStyle(
+                color: isDark ? Colors.white38 : Colors.black38,
               ),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                ),
+              ),
             ),
-            TextButton(
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
               onPressed: () async {
-                final newName = controller.text.trim();
+                final newName = textController.text.trim();
                 await _controller.updateDeviceName(key, newName);
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('Save', style: TextStyle(color: _secondary)),
+              child: const Text('Save'),
             ),
           ],
         );
@@ -223,282 +336,406 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
         if (_controller.loading) {
           return Scaffold(
-            backgroundColor: Colors.transparent,
-            body: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_bgStart, _bgEnd],
-                ),
-              ),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(_primary),
-                ),
+            body: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(primary),
               ),
             ),
           );
         }
 
-        final devices = _controller.relayStatus.keys.map((key) {
+        final allDevices = _controller.relayStatus.keys.map((key) {
           return {
             'key': key,
             'name': _controller.deviceNames[key] ?? key,
             'status': _controller.relayStatus[key]! ? 'Online' : 'Offline',
             'isOn': _controller.relayStatus[key]!,
+            'isSensorControlled':
+                _controller.sensorsSet.contains(key.toLowerCase()),
           };
         }).toList();
 
+        final filteredDevices = allDevices.where((d) {
+          final isSensor = d['isSensorControlled'] as bool;
+          if (_selectedCategoryIndex == 1) return !isSensor;
+          if (_selectedCategoryIndex == 2) return isSensor;
+          return true;
+        }).toList();
+
+        final activeCount =
+            allDevices.where((d) => d['isOn'] == true).length;
+        final sensorCount =
+            allDevices.where((d) => d['isSensorControlled'] == true).length;
+
         return Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_bgStart, _bgEnd],
-              ),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Bar
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20 , vertical: 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
                         children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              height: 50,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [_bgStart, _bgEnd],
-                                ),
-                                borderRadius: BorderRadius.circular(30),
-                                border:
-                                    Border.all(color: Colors.white.withOpacity(0.1)),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x2200E5FF),
-                                    blurRadius: 10,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                children: const [
-                                  Icon(Icons.location_pin, size: 20),
-                                  SizedBox(width: 10),
-                                  Text('Ask Chromecast'),
-                                ],
-                              ),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: primary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.home_max_rounded,
+                              color: primary,
+                              size: 24,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _getGreeting(),
+                                style: TextStyle(
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                'Smart Home',
+                                style: TextStyle(
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          // Theme Switch Button
                           Container(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [_primary, _secondary],
-                              ),
+                              color: isDark
+                                  ? const Color(0xFF131B2E)
+                                  : const Color(0xFFE2E8F0),
                               shape: BoxShape.circle,
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x3300E5FF),
-                                  blurRadius: 12,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {},
-                                customBorder: const CircleBorder(),
-                                splashColor: Colors.black.withOpacity(0.2),
-                                child: const CircleAvatar(
-                                  backgroundColor: Colors.transparent,
-                                  child: Icon(Icons.add, color: Colors.black),
-                                ),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF233048)
+                                    : const Color(0xFFCBD5E1),
                               ),
+                            ),
+                            child: IconButton(
+                              icon: Icon(
+                                _controller.isDarkMode
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                color: _controller.isDarkMode
+                                    ? const Color(0xFFFBBF24)
+                                    : const Color(0xFF0F172A),
+                                size: 20,
+                              ),
+                              onPressed: _controller.toggleTheme,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: Colors.white.withOpacity(0.08),
-                            backgroundImage: const AssetImage('assets/MP.png'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Hero Summary Cards Bar
+                SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 10),
+
+                        _buildSummaryChip(
+                          context,
+                          title: 'Active Devices',
+                          value: '$activeCount / ${allDevices.length}',
+                          icon: Icons.power_rounded,
+                          accentColor: activeCount > 0
+                              ? const Color(0xFF10B981)
+                              : Colors.grey,
+                        ),
+                        const SizedBox(width: 10),
+                        _buildSummaryChip(
+                          context,
+                          title: 'Auto Sensors',
+                          value: '$sensorCount Active',
+                          icon: Icons.sensors_rounded,
+                          accentColor: const Color(0xFF06B6D4),
+                        ),
+                        const SizedBox(width: 10),
+                        _buildSummaryChip(
+                          context,
+                          title: 'Off Timeout',
+                          value: _controller.formatTimeoutLabel(_controller.timeoutSec),
+                          icon: Icons.timer_rounded,
+                          accentColor: primary,
+                          onTap: _showTimeoutPicker,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 16),
+
+                // Category Filter Chips
+
+                // SingleChildScrollView(
+                //     scrollDirection: Axis.horizontal,
+                //     child: Row(
+                //       children: List.generate(_categories.length, (i) {
+                //         final IconData icon = i == 0
+                //             ? Icons.grid_view_rounded
+                //             : (i == 1
+                //                 ? Icons.lightbulb_rounded
+                //                 : Icons.sensors_rounded);
+                //         final List<Color> customColors = [
+                //           const Color(0xFF6366F1), // Electric Indigo for All
+                //           const Color(0xFFF59E0B), // Warm Gold Amber for Lights
+                //           const Color(0xFF10B981), // Emerald Teal for Sensors
+                //         ];
+                //         return Padding(
+                //           padding: EdgeInsets.only(left: i == 0 ? 10: 0, right: 10),
+                //           child: tabButton(
+                //             context,
+                //             _categories[i],
+                //             icon,
+                //             selected: _selectedCategoryIndex == i,
+                //             customColor: customColors[i],
+                //             onTap: () {
+                //               setState(() {
+                //                 _selectedCategoryIndex = i;
+                //               });
+                //             },
+                //           ),
+                //         );
+                //       }),
+                //     ),
+                //   ),
+
+
+                const SizedBox(height: 14),
+
+                // Devices Grid (Using MaxCrossAxisExtent & MainAxisExtent so it NEVER stretches!)
+                Expanded(
+                  child: filteredDevices.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No devices found in this category',
+                            style: TextStyle(
+                              color: isDark ? Colors.white38 : Colors.black38,
+                              fontSize: 14,
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 220,
+                            mainAxisExtent: 110,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                          ),
+                          itemCount: filteredDevices.length,
+                          itemBuilder: (context, i) {
+                            final device = filteredDevices[i];
+                            final String key = device['key'] as String;
+                            final String name = device['name'] as String;
+                            final String status = device['status'] as String;
+                            final bool isOn = device['isOn'] as bool;
+                            final bool isSensor =
+                                device['isSensorControlled'] as bool;
+
+                            return DeviceCard(
+                              name: name,
+                              status: status,
+                              isOn: isOn,
+                              isSensorControlled: isSensor,
+                              isEditMode: _controller.editMode,
+                              onTap: () {
+                                if (_controller.editMode) {
+                                  _editDeviceName(key);
+                                } else {
+                                  _controller.toggleRelay(key, !isOn);
+                                }
+                              },
+                              onLongPress: () {
+                                _controller.toggleSensorForRelay(key);
+                              },
+                              onEditTap: () => _editDeviceName(key),
+                            );
+                          },
+                        ),
+                ),
+
+                // Bottom Quick Controls Bar
+                Container(
+                  padding:
+                      const EdgeInsets.only(top: 8, bottom: 2,left: 8,right: 6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF090D16)
+                        : const Color(0xFFF5F7FA),
+                    border: Border(
+                      top: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 8),
+
+                          quickActionButton(
+                            context,
+                            'TIMEOUT (${_controller.formatTimeoutLabel(_controller.timeoutSec)})',
+                            Icons.timer_rounded,
+                            accentColor: primary,
+                            onTap: _showTimeoutPicker,
+                          ),
+                          const SizedBox(width: 8),
+                          quickActionButton(
+                            context,
+                            'ALL ON',
+                            Icons.power_rounded,
+                            isPrimary: allDevices.isNotEmpty &&
+                                activeCount == allDevices.length,
+                            accentColor: const Color(0xFF10B981),
+                            onTap: () => _controller.toggleAll(true),
+                          ),
+                          const SizedBox(width: 8),
+                          quickActionButton(
+                            context,
+                            'ALL OFF',
+                            Icons.power_settings_new_rounded,
+                            isPrimary:
+                                allDevices.isNotEmpty && activeCount == 0,
+                            accentColor: const Color(0xFFEF4444),
+                            onTap: () => _controller.toggleAll(false),
+                          ),
+                          const SizedBox(width: 8),
+                          quickActionButton(
+                            context,
+                            _controller.editMode ? 'Done' : 'Edit Names',
+                            _controller.editMode
+                                ? Icons.check_rounded
+                                : Icons.edit_note_rounded,
+                            isPrimary: _controller.editMode,
+                            onTap: () =>
+                                _controller.setEditMode(!_controller.editMode),
                           ),
                         ],
                       ),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
-                    if (MediaQuery.of(context).size.height > 500)
-                      Padding(
-                        padding: const EdgeInsets.all(10.0),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              tabButton('Favorites', Icons.favorite,
-                                  selected: true, onTap: () {}),
-                              const SizedBox(width: 12),
-                              tabButton('Grid', Icons.grid_view, onTap: () {}),
-                              const SizedBox(width: 12),
-                              tabButton('Lights', Icons.lightbulb, onTap: () {}),
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: SingleChildScrollView(
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 10,
-                            children: List.generate(devices.length, (i) {
-                              final device = devices[i];
-                              final String key = device['key'] as String;
-                              final String name = device['name'] as String;
-                              final String status = device['status'] as String;
-                              final bool isOn = device['isOn'] as bool;
+  Widget _buildSummaryChip(
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color accentColor,
+    VoidCallback? onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-                              final bool isSensorControlled =
-                                  _controller.sensorsSet
-                                      .contains(key.toLowerCase());
-
-                              return SizedBox(
-                                height: 80,
-                                width: 180,
-                                child: Stack(
-                                  children: [
-                                    DeviceCard(
-                                      name: name,
-                                      status: status,
-                                      isOn: isOn,
-                                      isSensorControlled: isSensorControlled,
-                                    ),
-                                    Positioned.fill(
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        borderRadius: BorderRadius.circular(22),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: InkWell(
-                                          splashColor: _primary.withOpacity(0.3),
-                                          highlightColor: _primary.withOpacity(0.1),
-                                          focusColor: _primary.withOpacity(0.2),
-                                          hoverColor: _primary.withOpacity(0.1),
-                                          borderRadius: BorderRadius.circular(22),
-                                          onTap: () {
-                                            if (_controller.editMode) {
-                                              _editDeviceName(key);
-                                              return;
-                                            }
-                                            _controller.toggleRelay(key, !isOn);
-                                          },
-                                          onLongPress: () {
-                                            _controller.toggleSensorForRelay(key);
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                    if (_controller.editMode)
-                                      Positioned(
-                                        top: 4,
-                                        right: 4,
-                                        child: IgnorePointer(
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: Colors.black54,
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            padding: const EdgeInsets.all(4),
-                                            child: const Icon(
-                                              Icons.edit,
-                                              size: 18,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF131B2E) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF233048) : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 16, color: accentColor),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12.0,horizontal: 8),
-                        child: Row(
-                          children: [
-
-                            bottomButton(
-                              'TIMEOUT (${_controller.formatTimeoutLabel(_controller.timeoutSec)})',
-                              Icons.timer,
-                              onTap: _showTimeoutPicker,
-                            ),
-
-                            const SizedBox(width: 5),
-                            bottomButton(
-                              'ALL ON',
-                              Icons.power,
-                              onTap: () => _controller.toggleAll(true),
-                            ),
-                            const SizedBox(width: 5),
-                            bottomButton(
-                              'ALL OFF',
-                              Icons.power_off,
-                              onTap: () => _controller.toggleAll(false),
-                            ),
-                            const SizedBox(width: 5),bottomButton(
-                              _controller.editMode ? 'Done' : 'Edit',
-                              Icons.edit,
-                              onTap: () =>
-                                  _controller.setEditMode(!_controller.editMode),
-                            ),
-
-
-                          ],
-                        ),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-          bottomNavigationBar: BottomNavigationBar(
-            backgroundColor: const Color(0xFF0B1220),
-            selectedItemColor: _primary,
-            unselectedItemColor: Colors.white60,
-            items: [
-              BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-              BottomNavigationBarItem(icon: Icon(Icons.list), label: 'Activity'),
-              BottomNavigationBarItem(
-
-                icon: Icon(Icons.auto_mode),
-                label: 'Automations',
-              ),
-            ],
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
